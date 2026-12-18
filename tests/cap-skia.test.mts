@@ -155,3 +155,12 @@ test('sync-upstream.mts dry-run returns structured JSON without modifying config
   assert.equal(parsed.rebuildNeeded, false);
   assert.ok(typeof parsed.upstreamRef === 'string' && parsed.upstreamRef.length > 0);
 });
+
+test('native/skia_abi_shard.c exports required freestanding C11 ABI entrypoints', () => {
+  const cSource = readFileSync(join(root, 'native', 'skia_abi_shard.c'), 'utf8');
+  assert.ok(cSource.includes('awesome_skia_abi_version'));
+  assert.ok(cSource.includes('awesome_skia_surface_stride'));
+  assert.ok(cSource.includes('awesome_skia_blend_rgba8'));
+  const buildNative = readFileSync(join(root, 'scripts', 'build-native.mts'), 'utf8');
+  assert.ok(buildNative.includes('libawesome_skia_abi.so'));
+});

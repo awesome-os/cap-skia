@@ -34,7 +34,8 @@ const res = toolchain.syncAndPackPrebuilt({
   rootDir: root,
   repoSlug: 'awesome-os/cap-skia',
   abiFiles: ['skia.config.json'],
-  implFiles: ['src/index.mts', 'src/capability.mts'],
+  implFiles: ['src/index.mts', 'src/capability.mts', 'native/skia_abi_shard.c'],
+  extraNativeArtifacts: [{ key: 'elf_x86_64', file: 'libawesome_skia_abi.so' }],
   pack: args.includes('--pack'),
 });
 
