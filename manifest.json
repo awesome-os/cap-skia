@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.awesome-os.cap-skia",
+  "name": "Awesome-OS Shared Skia Graphics Capability",
+  "version": "0.0.0-t7321d7bd.fc0c2bc9.bf31f875.0",
+  "license": "Apache-2.0",
+  "author": "awesome-os",
+  "description": "Shared-component libskia (Graphite + Vulkan) built once with is_component_build = true for reuse by cap-chromium-content, Osmium compositor, and ChromeOS/Ash extensions.",
+  "kinds": [
+    "library",
+    "graphics"
+  ],
+  "isolation": "native-abi",
+  "provides": [
+    "skia.shared",
+    "skia.surface",
+    "skia.graphite",
+    "skia.gnArgs"
+  ],
+  "requires": [],
+  "entryPoints": {
+    "main": "src/index.mts",
+    "capability": "src/capability.mts"
+  },
+  "prebuilt": "prebuilt/manifest",
+  "triplet": {
+    "abi": "7321d7bd",
+    "signature": "fc0c2bc9",
+    "impl": "bf31f875"
+  }
+}

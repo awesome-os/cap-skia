@@ -1,0 +1,27 @@
+{
+  "upstreamRepo": "https://skia.googlesource.com/skia",
+  "channel": "chrome/m136",
+  "buildMode": "shared-component",
+  "gnArgs": {
+    "is_component_build": true,
+    "is_official_build": true,
+    "skia_use_vulkan": true,
+    "skia_enable_gpu": true,
+    "skia_enable_graphite": true,
+    "skia_use_system_expat": true,
+    "skia_use_system_zlib": true,
+    "skia_use_system_libpng": true,
+    "skia_use_system_libwebp": true
+  },
+  "sharedLibraries": [
+    "libskia.so",
+    "libskparagraph.so",
+    "libskshaper.so"
+  ],
+  "abiExports": [
+    "skia.surface",
+    "skia.canvas",
+    "skia.graphite",
+    "skia.shader"
+  ]
+}

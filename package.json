@@ -1,0 +1,16 @@
+{
+  "name": "@awesome-os/cap-skia",
+  "version": "0.0.0-t7321d7bd.fc0c2bc9.bf31f875.0",
+  "type": "module",
+  "description": "Awesome-OS Shared-Component Skia Graphics Capability (libskia with Graphite & Vulkan, reusable by cap-chromium-content, Osmium compositor, and Ash extensions)",
+  "exports": {
+    ".": "./src/index.mts",
+    "./capability": "./src/capability.mts"
+  },
+  "scripts": {
+    "test": "node --test tests/cap-skia.test.mts",
+    "sync:upstream": "node scripts/sync-upstream.mts",
+    "build:prebuilt": "node scripts/build-prebuilt.mts --pack"
+  },
+  "license": "Apache-2.0"
+}
