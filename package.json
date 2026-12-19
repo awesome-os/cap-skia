@@ -1,6 +1,6 @@
 {
   "name": "@awesome-os/cap-skia",
-  "version": "0.0.0-t7321d7bd.fc0c2bc9.ec5913db.0",
+  "version": "0.0.0-t4beeec2f.fc0c2bc9.ec5913db.0",
   "type": "module",
   "description": "Awesome-OS Shared-Component Skia Graphics Capability (libskia with Graphite & Vulkan, reusable by cap-chromium-content, Osmium compositor, and Ash extensions)",
   "exports": {
