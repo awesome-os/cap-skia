@@ -1,13 +1,13 @@
 # Release OCI layers for awesome-os/cap-skia (data-only, SHA-256 pinned)
-# Auto-maintained via SemVer-Triplet Algebra: 0.0.0-t813f1873.fc0c2bc9.ec5913db.0
-abi=813f1873
+# Auto-maintained via SemVer-Triplet Algebra: 0.0.0-t4beeec2f.fc0c2bc9.ec5913db.0
+abi=4beeec2f
 signature=fc0c2bc9
 impl=ec5913db
-version=0.0.0-t813f1873.fc0c2bc9.ec5913db.0
-release=https://github.com/awesome-os/cap-skia/releases/download/v0.0.0-t813f1873.fc0c2bc9.ec5913db.0
-source_commit=795349db89e57f9efa20eba70aaa3f47d611ad0e
+version=0.0.0-t4beeec2f.fc0c2bc9.ec5913db.0
+release=https://github.com/awesome-os/cap-skia/releases/download/v0.0.0-t4beeec2f.fc0c2bc9.ec5913db.0
+source_commit=01638926fcdb432f659af9fab3786012bc53a80e
 elf_x86_64=aab5760ec7c9b54a9e5bb4a5357d944806abea11fde38a2a5f24da9fec634f75
-win32_x86_64=cd71e2339ddd0e4597ffda9b4552b1957febea83d3b81dfff1a821a3daf4d07e
-linux_x86_64=cd71e2339ddd0e4597ffda9b4552b1957febea83d3b81dfff1a821a3daf4d07e
-linux_aarch64=cd71e2339ddd0e4597ffda9b4552b1957febea83d3b81dfff1a821a3daf4d07e
-darwin_arm64=cd71e2339ddd0e4597ffda9b4552b1957febea83d3b81dfff1a821a3daf4d07e
+win32_x86_64=fde759c37b6b4555aa83a5bce3b502b8416859b1f0633b49902f4e75127eb443
+linux_x86_64=fde759c37b6b4555aa83a5bce3b502b8416859b1f0633b49902f4e75127eb443
+linux_aarch64=fde759c37b6b4555aa83a5bce3b502b8416859b1f0633b49902f4e75127eb443
+darwin_arm64=fde759c37b6b4555aa83a5bce3b502b8416859b1f0633b49902f4e75127eb443
