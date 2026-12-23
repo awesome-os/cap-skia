@@ -27,5 +27,9 @@
     "abi": "4beeec2f",
     "signature": "fc0c2bc9",
     "impl": "69f01c62"
-  }
+  },
+  "zone": "runtime",
+  "plane": "drivers",
+  "specialize": true,
+  "defaultProfile": "x86_64-v3-b8g_v1@dispatch"
 }
