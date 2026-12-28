@@ -9,7 +9,7 @@ on:
         type: string
         default: ""
       skia_backend:
-        description: "Swappable Skia GPU backend flavor (graphite = v3 Vulkan/Metal, ganesh = v2 OpenGL fallback)"
+        description: "Swappable Skia GPU backend flavor (graphite = Vulkan/Metal, ganesh = OpenGL fallback)"
         required: false
         type: choice
         options:
