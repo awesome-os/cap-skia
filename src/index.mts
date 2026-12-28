@@ -9,6 +9,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { SkiaValidationError } from './errors.mts';
+export * from './errors.mts';
 
 export type SkiaGnArgValue = boolean | number | string;
 
@@ -84,10 +86,10 @@ export function loadSkiaConfig(configPath = join(root, 'skia.config.json')): Ski
   const raw = readFileSync(configPath, 'utf8');
   const parsed = JSON.parse(raw) as SkiaConfig;
   if (!parsed || typeof parsed !== 'object') {
-    throw new Error(`Invalid skia.config.json at ${configPath}`);
+    throw new SkiaValidationError(`Invalid skia.config.json at ${configPath}`);
   }
   if (!parsed.gnArgs || typeof parsed.gnArgs !== 'object') {
-    throw new Error(`Missing gnArgs in ${configPath}`);
+    throw new SkiaValidationError(`Missing gnArgs in ${configPath}`);
   }
   return parsed;
 }
