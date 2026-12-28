@@ -1,0 +1,192 @@
+name: Build Upstream Skia (Opt-In)
+
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: "Upstream Skia commit/ref override (defaults to skia.config.json upstreamRef)"
+        required: false
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build-upstream-skia:
+    name: Build libskia / libskparagraph / libskshaper (Linux x86_64, Shared Component)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Checkout capability repository
+        uses: actions/checkout@v7
+
+      - name: Resolve Skia ref and GN args from skia.config.json
+        id: config
+        env:
+          INPUT_UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          start_ms=$(date +%s%3N)
+
+          python3 - <<'PY'
+          import json, os
+
+          with open("skia.config.json", "r", encoding="utf-8") as fh:
+              cfg = json.load(fh)
+
+          repo = cfg["upstreamRepo"]
+          ref = (os.environ.get("INPUT_UPSTREAM_REF") or "").strip() or cfg["upstreamRef"]
+          channel = cfg.get("channel", "")
+          shared_libs = cfg.get("sharedLibraries", ["libskia.so", "libskparagraph.so", "libskshaper.so"])
+          gn_args = cfg.get("gnArgs", {})
+
+          def fmt_gn_value(v):
+              if isinstance(v, bool):
+                  return "true" if v else "false"
+              if isinstance(v, (int, float)):
+                  return str(v)
+              return json.dumps(str(v))
+
+          args_list = [f"{k}={fmt_gn_value(v)}" for k, v in sorted(gn_args.items())]
+          # Compiler/linker setup for Linux x86_64 CI
+          args_list.extend([
+              'cc="ccache clang"',
+              'cxx="ccache clang++"',
+              'extra_ldflags=["-fuse-ld=lld"]',
+          ])
+          gn_args_str = " ".join(args_list)
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
+              out.write(f"repo={repo}\n")
+              out.write(f"ref={ref}\n")
+              out.write(f"channel={channel}\n")
+              out.write(f"shared_libs={' '.join(shared_libs)}\n")
+              out.write(f"gn_args={gn_args_str}\n")
+
+          print(f"Resolved repo={repo}")
+          print(f"Resolved ref={ref} (channel={channel})")
+          print(f"Resolved GN args: {gn_args_str}")
+          PY
+
+          end_ms=$(date +%s%3N)
+          elapsed_ms=$((end_ms - start_ms))
+          echo "[timing] resolve-config: ${elapsed_ms}ms"
+          {
+            echo "### Build Upstream Skia"
+            echo ""
+            echo "| Step | Duration |"
+            echo "| --- | ---: |"
+            echo "| resolve-config | ${elapsed_ms}ms |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Install build dependencies
+        run: |
+          set -euo pipefail
+          start_ms=$(date +%s%3N)
+
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential clang lld ninja-build python3 git ccache pkg-config curl \
+            libexpat1-dev zlib1g-dev libpng-dev libwebp-dev \
+            libfreetype-dev libfontconfig1-dev libharfbuzz-dev libicu-dev \
+            libvulkan-dev vulkan-tools \
+            libgl1-mesa-dev mesa-common-dev libglu1-mesa-dev \
+            libx11-dev libxcb1-dev
+
+          end_ms=$(date +%s%3N)
+          elapsed_ms=$((end_ms - start_ms))
+          echo "[timing] install-deps: ${elapsed_ms}ms"
+          echo "| install-deps | ${elapsed_ms}ms |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Restore ccache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ccache
+          key: ccache-upstream-skia-linux-x86_64-${{ steps.config.outputs.ref }}
+          restore-keys: |
+            ccache-upstream-skia-linux-x86_64-
+
+      - name: Clone upstream Skia and sync dependencies
+        env:
+          SKIA_REPO: ${{ steps.config.outputs.repo }}
+          SKIA_REF: ${{ steps.config.outputs.ref }}
+        run: |
+          set -euo pipefail
+          start_ms=$(date +%s%3N)
+
+          mkdir -p .upstream
+          git clone --depth 1 "$SKIA_REPO" .upstream/skia
+          cd .upstream/skia
+          git fetch --depth 1 origin "$SKIA_REF"
+          git checkout FETCH_HEAD
+          python3 tools/git-sync-deps
+          bin/fetch-gn
+
+          end_ms=$(date +%s%3N)
+          elapsed_ms=$((end_ms - start_ms))
+          echo "[timing] clone-and-sync: ${elapsed_ms}ms"
+          echo "| clone-and-sync | ${elapsed_ms}ms |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Configure and build shared libskia / libskparagraph / libskshaper
+        env:
+          GN_ARGS: ${{ steps.config.outputs.gn_args }}
+        run: |
+          set -euo pipefail
+          start_ms=$(date +%s%3N)
+
+          cd .upstream/skia
+          bin/gn gen out/Shared --args="$GN_ARGS"
+          ninja -C out/Shared -j"$(nproc)" skia skparagraph skshaper
+          ccache -s
+
+          end_ms=$(date +%s%3N)
+          elapsed_ms=$((end_ms - start_ms))
+          echo "[timing] gn-and-ninja-build: ${elapsed_ms}ms"
+          echo "| gn-and-ninja-build | ${elapsed_ms}ms |" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Collect built shared libraries and checksums
+        env:
+          SHARED_LIBS: ${{ steps.config.outputs.shared_libs }}
+        run: |
+          set -euo pipefail
+          start_ms=$(date +%s%3N)
+
+          mkdir -p dist/upstream-skia
+          for lib in $SHARED_LIBS; do
+            found=0
+            for candidate in .upstream/skia/out/Shared/"${lib}"*; do
+              if [ -e "$candidate" ]; then
+                cp -L "$candidate" dist/upstream-skia/
+                found=1
+              fi
+            done
+            if [ "$found" -eq 0 ]; then
+              echo "::error::Expected shared library not found in out/Shared: $lib"
+              exit 1
+            fi
+          done
+
+          ls -lh dist/upstream-skia/
+          (cd dist/upstream-skia && sha256sum * > SHA256SUMS.txt)
+          cat dist/upstream-skia/SHA256SUMS.txt
+
+          end_ms=$(date +%s%3N)
+          elapsed_ms=$((end_ms - start_ms))
+          echo "[timing] collect-and-checksum: ${elapsed_ms}ms"
+          {
+            echo "| collect-and-checksum | ${elapsed_ms}ms |"
+            echo ""
+            echo "#### SHA-256 Checksums (\`${{ steps.config.outputs.ref }}\`)"
+            echo '```text'
+            cat dist/upstream-skia/SHA256SUMS.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload upstream Skia shared libraries
+        uses: actions/upload-artifact@v7
+        with:
+          name: upstream-skia-linux-x86_64-${{ steps.config.outputs.ref }}
+          path: dist/upstream-skia/
+          if-no-files-found: error
+          retention-days: 30
