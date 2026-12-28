@@ -28,6 +28,11 @@ const REQUIRED_EXPORTS = [
   'awesome_skia_abi_version',
   'awesome_skia_surface_stride',
   'awesome_skia_blend_rgba8',
+  'awesome_skia_clear_rgba8',
+  'awesome_skia_fill_rect_rgba8',
+  'awesome_skia_fill_rounded_rect_rgba8',
+  'awesome_skia_stroke_rect_rgba8',
+  'awesome_skia_draw_line_rgba8',
 ] as const;
 
 interface CapabilityManifest {
