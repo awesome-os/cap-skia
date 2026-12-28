@@ -24,5 +24,7 @@
     "skia.graphite",
     "skia.shader"
   ],
-  "upstreamRef": "a5cfbe337473ec03a109d1682e8d501132522a71"
+  "upstreamRef": "a5cfbe337473ec03a109d1682e8d501132522a71",
+  "dawnRef": "799aeec2346f2aa106bcca967efaab64d9bf4a6f",
+  "dawnCapability": "io.github.awesome-os.cap-dawn"
 }
