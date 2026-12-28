@@ -1,0 +1,134 @@
+name: Prebuild Extra Targets (Android, Web/WASM, Apple)
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_android:
+        description: Build Android API 26+ arm64-v8a shared library (.so)
+        type: boolean
+        default: true
+      include_wasm:
+        description: Build Web/WASM32 shared module (.wasm)
+        type: boolean
+        default: true
+      include_macos:
+        description: Build macOS arm64 dylib (opt-in due to hosted macOS runner capacity)
+        type: boolean
+        default: false
+      include_apple_mobile:
+        description: Build iOS / tvOS / Mac Catalyst arm64 dylibs (opt-in, requires macOS runner)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  android-arm64:
+    name: Build skia_abi_shard (android-arm64, API 26+)
+    if: ${{ inputs.include_android }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compile android-arm64 shared library via pre-installed NDK
+        run: |
+          set -euo pipefail
+          START_MS=$(date +%s%3N)
+          NDK="${ANDROID_NDK_LATEST_HOME:-${ANDROID_NDK_HOME:-}}"
+          test -n "$NDK"
+          CC="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android26-clang"
+          mkdir -p dist/android-arm64
+          "$CC" -std=c11 -O2 -shared -fPIC -Wall -Wextra -Wpedantic -Werror \
+            native/skia_abi_shard.c -o dist/android-arm64/libskia_abi_shard.so
+          sha256sum dist/android-arm64/libskia_abi_shard.so > dist/android-arm64/SHA256SUMS.txt
+          ls -lh dist/android-arm64/
+          echo "[timing] android-arm64 -> $(( $(date +%s%3N) - START_MS )) ms"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-abi-shard-android-arm64
+          path: dist/android-arm64/*
+          retention-days: 7
+
+  wasm32:
+    name: Build skia_abi_shard (wasm32 freestanding)
+    if: ${{ inputs.include_wasm }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: mlugg/setup-zig@v2
+        with:
+          version: '0.14.0'
+      - name: Compile freestanding wasm32 module
+        run: |
+          set -euo pipefail
+          START_MS=$(date +%s%3N)
+          mkdir -p dist/wasm32
+          zig cc -target wasm32-freestanding -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror \
+            -nostdlib -Wl,--no-entry -Wl,--export-dynamic \
+            native/skia_abi_shard.c -o dist/wasm32/skia_abi_shard.wasm
+          sha256sum dist/wasm32/skia_abi_shard.wasm > dist/wasm32/SHA256SUMS.txt
+          ls -lh dist/wasm32/
+          echo "[timing] wasm32 -> $(( $(date +%s%3N) - START_MS )) ms"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-abi-shard-wasm32
+          path: dist/wasm32/*
+          retention-days: 7
+
+  macos-arm64:
+    name: Build skia_abi_shard (macos-arm64)
+    if: ${{ inputs.include_macos }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compile macOS arm64 dylib
+        run: |
+          set -euo pipefail
+          mkdir -p dist/macos-arm64
+          clang -std=c11 -O2 -shared -fPIC -arch arm64 -Wall -Wextra -Wpedantic -Werror \
+            native/skia_abi_shard.c -o dist/macos-arm64/libskia_abi_shard.dylib
+          shasum -a 256 dist/macos-arm64/libskia_abi_shard.dylib > dist/macos-arm64/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-abi-shard-macos-arm64
+          path: dist/macos-arm64/*
+          retention-days: 7
+
+  apple-mobile:
+    name: Build skia_abi_shard (${{ matrix.target }})
+    if: ${{ inputs.include_apple_mobile }}
+    runs-on: macos-latest
+    timeout-minutes: 15
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: ios-arm64
+            sdk: iphoneos
+            minflag: -miphoneos-version-min=15.1
+          - target: tvos-arm64
+            sdk: appletvos
+            minflag: -mappletvos-version-min=15.1
+          - target: maccatalyst-arm64
+            sdk: macosx
+            minflag: -target arm64-apple-ios15.1-macabi
+    steps:
+      - uses: actions/checkout@v7
+      - name: Compile ${{ matrix.target }} dylib
+        run: |
+          set -euo pipefail
+          mkdir -p "dist/${{ matrix.target }}"
+          xcrun --sdk "${{ matrix.sdk }}" clang -std=c11 -O2 -shared -fPIC \
+            ${{ matrix.minflag }} -Wall -Wextra -Wpedantic -Werror \
+            native/skia_abi_shard.c -o "dist/${{ matrix.target }}/libskia_abi_shard.dylib"
+          shasum -a 256 "dist/${{ matrix.target }}/libskia_abi_shard.dylib" > "dist/${{ matrix.target }}/SHA256SUMS.txt"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: skia-abi-shard-${{ matrix.target }}
+          path: dist/${{ matrix.target }}/*
+          retention-days: 7
