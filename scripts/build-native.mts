@@ -243,7 +243,7 @@ const descriptorPath = join(distDir, descriptorFile);
 
 const descriptor = {
   schemaVersion: 3,
-  mediaType: 'application/vnd.awesome-os.capability.layer.v3+json',
+  mediaType: 'application/vnd.awesome-os.capability.prebuilt.v3+json',
   id: manifest.id,
   version: manifest.version,
   triplet: manifest.triplet ?? null,
