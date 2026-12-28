@@ -59,7 +59,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             libexpat1 zlib1g libpng16-16t64 libwebp7 libwebpdemux2 libwebpmux3 libjpeg-turbo8 \
-            libfreetype6 libfontconfig1 libharfbuzz0b libicu74 libvulkan1 libgl1 libx11-6 libxcb1 || true
+            libfreetype6 libfontconfig1 libharfbuzz0b libharfbuzz-subset0 libicu74 libvulkan1 libgl1 libx11-6 libxcb1 || true
           echo "Testing upstream library: $SKIA_SO"
           ldd "$SKIA_SO" || true
           OUT="$(LD_LIBRARY_PATH="$SKIA_DIR:${LD_LIBRARY_PATH:-}" ./dist/skia_backend_loader --lib "$SKIA_SO" --selftest)"
