@@ -8,6 +8,14 @@ on:
         required: false
         type: string
         default: ""
+      skia_backend:
+        description: "Swappable Skia GPU backend flavor (graphite = v3 Vulkan/Metal, ganesh = v2 OpenGL fallback)"
+        required: false
+        type: choice
+        options:
+          - graphite
+          - ganesh
+        default: graphite
 
 permissions:
   contents: read
@@ -25,6 +33,7 @@ jobs:
         id: config
         env:
           INPUT_UPSTREAM_REF: ${{ inputs.upstream_ref }}
+          INPUT_SKIA_BACKEND: ${{ inputs.skia_backend || 'graphite' }}
         run: |
           set -euo pipefail
           start_ms=$(date +%s%3N)
@@ -39,7 +48,14 @@ jobs:
           ref = (os.environ.get("INPUT_UPSTREAM_REF") or "").strip() or cfg["upstreamRef"]
           channel = cfg.get("channel", "")
           shared_libs = cfg.get("sharedLibraries", ["libskia.so", "libskparagraph.so", "libskshaper.so"])
-          gn_args = cfg.get("gnArgs", {})
+          gn_args = dict(cfg.get("gnArgs", {}))
+          backend = (os.environ.get("INPUT_SKIA_BACKEND") or "graphite").strip().lower()
+          if backend == "ganesh":
+              gn_args["skia_enable_graphite"] = False
+              gn_args["skia_use_gl"] = True
+          else:
+              gn_args["skia_enable_graphite"] = True
+              gn_args["skia_use_vulkan"] = True
 
           def fmt_gn_value(v):
               if isinstance(v, bool):
@@ -61,6 +77,7 @@ jobs:
               out.write(f"repo={repo}\n")
               out.write(f"ref={ref}\n")
               out.write(f"channel={channel}\n")
+              out.write(f"backend={backend}\n")
               out.write(f"shared_libs={' '.join(shared_libs)}\n")
               out.write(f"gn_args={gn_args_str}\n")
 
@@ -186,7 +203,7 @@ jobs:
       - name: Upload upstream Skia shared libraries
         uses: actions/upload-artifact@v7
         with:
-          name: upstream-skia-linux-x86_64-${{ steps.config.outputs.ref }}
+          name: upstream-skia-${{ steps.config.outputs.backend }}-linux-x86_64-${{ steps.config.outputs.ref }}
           path: dist/upstream-skia/
           if-no-files-found: error
           retention-days: 30
