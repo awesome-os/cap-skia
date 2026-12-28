@@ -2,6 +2,8 @@
 
 Shared-component Skia 2D/GPU graphics capability (`io.github.awesome-os.cap-skia`) for Awesome-OS / Osmium.
 
+> **Positioning:** `react-native-skia` is the developer-facing widget & drawing API (hooks, animations, Expo, community). **`cap-skia` + `cap-dawn` are the OS-level sealed binary layer underneath it** — providing one verified `libskia.so` + one shared `libwebgpu_dawn.so` (plus freestanding `abi-shard` for UEFI GOP / WASM32 / recovery) with zero duplicate copies.
+
 One sealed C ABI, **three interchangeable backends** (zero app code changes, verified via `schemaVersion: 3` `.oci.json` + SHA-256):
 
 | Backend | Build / Artifact | Role |
